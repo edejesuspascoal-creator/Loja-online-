@@ -8,7 +8,7 @@
 #app{max-width:480px;margin:0 auto;min-height:100vh;padding:0 20px 40px}
 h1{font-size:24px;margin:20px 0 16px;font-weight:600;letter-spacing:-.01em}h2,.h2{font-size:16px;margin:22px 0 10px}
 button,input,textarea,select{font:inherit;color:inherit}
-.top{display:flex;align-items:center;gap:12px;padding:14px 20px;margin:0 -20px;background:#fff;border-bottom:1px solid #E5E7E4}
+.top{display:flex;align-items:center;gap:12px;padding:14px 20px;margin:0 -20px;background:#fff;border-bottom:1px solid #E5E7E4;position:sticky;top:0;z-index:10}
 .lg{width:40px;height:40px;border-radius:12px;background:#0F6B5A;color:#fff;display:flex;align-items:center;justify-content:center;object-fit:cover;flex:none}
 .in{width:100%;height:48px;border:1px solid #D9DDD8;border-radius:12px;background:#fff;padding:0 14px;font-size:16px}
 textarea.in{height:auto;padding:12px 14px}
@@ -50,6 +50,7 @@ input[type=range]{width:100%;height:48px;accent-color:#0F6B5A}
 .cb{font-size:11px;background:#EEF0ED;border-radius:10px;padding:1px 7px}.c.on .cb{background:rgba(255,255,255,.25)}
 .lk{color:#0F6B5A;font-weight:500;font-size:14px;cursor:pointer}
 @media(min-width:900px){#dr{transform:none;width:260px}#ov{display:none!important}#app{max-width:980px;margin-left:280px;margin-right:auto}.hb,.x{display:none}.kg{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){h1{font-size:21px;margin:14px 0 12px}.top{padding:10px 20px}.kg{gap:8px}.k{padding:12px;border-radius:14px}.kt{font-size:10px}.ci{width:28px;height:28px;border-radius:8px}.ci svg{width:15px;height:15px}.kv{font-size:19px;margin:6px 0 1px}.ks{font-size:11px}.card{padding:12px;border-radius:14px;margin-bottom:10px}.lg{width:34px;height:34px;border-radius:10px}.hb{width:36px;height:36px}}
 </style></head><body><div id="app"></div><div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
 <script>
