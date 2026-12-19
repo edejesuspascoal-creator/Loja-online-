@@ -114,13 +114,17 @@ function shell(h){const m=st.nm||{},lg=m.logo_url?`<img class=lg src="${esc(m.lo
 const dr=o=>{$('#dr').classList.toggle('open',!!o);$('#ov').classList.toggle('open',!!o)};
 const go=t=>{tab=t;return{hoje,produtos,pedidos,rel,loja,conj}[t]()};
 
-function oc(o){const it=o.order_items||[],tel=(o.customer_phone||'').replace(/\D/g,'');
+function oc(o,keep){if(keep)(window.pend_cache=window.pend_cache||[]).push(o);const it=o.order_items||[],tel=(o.customer_phone||'').replace(/\D/g,'');
  return `<div class=card><div class=row><b style="flex:1">ENC-${o.number} · ${esc(o.customer_name)}</b>${SP(o.status)}<b>${money(o.total)}</b></div>
 <div class=mu>${new Date(o.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})} · ${o.delivery_type=='entrega'?'Entrega: '+esc(o.delivery_address):'Retirada'}</div>
 <div style="margin:8px 0">${it.map(i=>`${i.qty}× ${esc(i.product_name)} <span class=mu>${esc([i.color,i.size].filter(Boolean).join(' / '))}</span>`).join('<br>')}</div>
 ${o.note?`<div class=mu>Nota: ${esc(o.note)}</div>`:''}<a href="https://wa.me/${tel}" target=_blank class=mu>WhatsApp ${esc(o.customer_phone)}</a>
 ${o.status=='pendente'?`<p class=mu style="margin:12px 0 0">Deslize até ao fim para confirmar</p><input type=range min=0 max=100 value=0 aria-label="Deslize para confirmar" onchange="if(+this.value<100)this.value=0;else act('confirm_order','${o.id}')">`:''}
-${o.status!='cancelado'?`<button class="btn d" onclick="act('cancel_order','${o.id}')">Cancelar encomenda</button>`:''}</div>`}
+${o.status!='cancelado'?`<button class="btn d" onclick="act('cancel_order','${o.id}')">Cancelar encomenda</button>`:''}${o.status!='cancelado'?`<button class="btn gh" style="border:1px solid #D9DDD8;border-radius:12px" onclick="wa('${o.id}')">Enviar confirmação no WhatsApp</button>`:''}</div>`}
+function wa(id){const o=(st.O||[]).find(x=>x.id==id)||(pend_cache||[]).find(x=>x.id==id);if(!o)return toast('Encomenda não encontrada nesta lista');
+ const tel=(o.customer_phone||'').replace(/\D/g,''),s=st.nm||{},items=(o.order_items||[]).map(i=>`${i.qty}x ${i.product_name}${[i.color,i.size].filter(Boolean).length?' ('+[i.color,i.size].filter(Boolean).join(' / ')+')':''}`).join('\n');
+ const msg=`A tua encomenda #${o.number} foi registada \u2705\n\nItens:\n${items}\n\nTotal: ${money(o.total)}\n${o.delivery_type=='entrega'?'Entrega: '+(o.delivery_address||'')+(o.delivery_fee?' (+'+money(o.delivery_fee)+')':''):'Retirada na loja'}\nNome: ${o.customer_name}\n\n${s.thank_you_message||''}\n\n${s.payment_instructions?('Meios de pagamento:\n'+s.payment_instructions):''}`;
+ window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(msg),'_blank')}
 async function act(fn,id){if(fn=='cancel_order'&&!confirm('Cancelar este pedido?'))return go(tab);
  const{error}=await S.rpc(fn,{p_order:id});if(error)toast(error.message);else toast('Feito');go(tab)}
 
@@ -130,7 +134,7 @@ async function hoje(){const d=new Date(),m0=new Date(d.getFullYear(),d.getMonth(
   S.from('product_variants').select('stock,color,size,products(name)').lte('stock',LOW).order('stock').limit(50),
   S.from('orders').select('status').gte('created_at',m0),
   S.from('orders').select('number,customer_name,created_at,total,status').order('created_at',{ascending:false}).limit(5)]);
- const pend=a.data||[],all=b.data||[],low=c.data||[],cm=e.data||[],rec=f.data||[],mo=mkeys(6);
+ const pend=a.data||[],all=b.data||[],low=c.data||[],cm=e.data||[],rec=f.data||[],mo=mkeys(6);st.pend=pend;
  all.forEach(o=>{const t=new Date(o.confirmed_at),r=mo.find(x=>x.k==t.getFullYear()+'-'+t.getMonth());if(r)r.v+=+o.total});
  const cur=mo[5].v,prev=mo[4].v,dl=prev?(cur-prev)/prev*100:null,mes=all.filter(o=>o.confirmed_at>=m0),dia=mes.filter(o=>o.confirmed_at>=d0);
  const lucro=sum(mes,o=>sum(o.order_items,i=>(i.unit_price-i.unit_cost)*i.qty)),cnt=s=>cm.filter(x=>x.status==s).length,G='grid-template-columns:1.1fr 1.4fr 1fr auto';
