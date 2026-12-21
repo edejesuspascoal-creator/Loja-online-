@@ -84,6 +84,28 @@ let tab='hoje',st={};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 const VAPID_PUBLIC='BDCnjxcHvZxH_PNSVYRTBHHMsE3eyEZ3jOpfis8gelaiEc33LMfXDingyoHJ5ZcytrIhcMqyfj0MVcfX74WOZdo';
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=(s+p).replace(/-/g,'+').replace(/_/g,'/'),raw=atob(b);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))};
+
+const LIC_PUB='BMgt-vW11qp5cOu8ZaXQd1qwnQERImHooD4RJHaORSWQyMKQ4QTr45SeQSeFQYYGx8glFnJeQvxUqYzT9EqokRs';
+async function licImportPub(){const raw=b64u(LIC_PUB);return crypto.subtle.importKey('raw',raw,{name:'ECDSA',namedCurve:'P-256'},false,['verify'])}
+async function licVerify(code){try{const[p,s]=String(code||'').trim().split('.');if(!p||!s)return{ok:false,reason:'Código incompleto.'};
+ const payload=JSON.parse(new TextDecoder().decode(b64u(p)));
+ const key=await licImportPub(),ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b64u(s),new TextEncoder().encode(p));
+ if(!ok)return{ok:false,reason:'Código inválido.'};
+ if(payload.e&&Date.now()>payload.e)return{ok:false,reason:'Esta licença expirou.'};
+ return{ok:true}}catch(e){return{ok:false,reason:'Formato de código inválido.'}}}
+function licScreen(msg){A.innerHTML=`<div style="padding:60px 20px;max-width:380px;margin:0 auto;text-align:center">
+<h1 style="margin-bottom:6px">Ativar sistema</h1><p class=mu>Introduz o código de licença para ativar este painel.</p>
+${msg?`<p style="color:#A32A1C;font-weight:600">${esc(msg)}</p>`:''}
+<textarea class=in id=lcode rows=3 placeholder="Cola aqui o código de licença" style="margin:14px 0"></textarea>
+<button class=bp style="width:100%" onclick="licActivate()">Ativar</button></div>`;
+ const n=$('nav');if(n)n.remove()}
+async function licActivate(){const code=$('#lcode').value;const r=await licVerify(code);if(!r.ok)return licScreen(r.reason);
+ const{error}=await S.from('store_settings').update({license_key:code.trim()}).eq('id',1);
+ if(error)return licScreen('Não foi possível guardar a licença: '+error.message);
+ toast('Sistema ativado');await boot()}
+async function licCheck(){const{data}=await S.from('store_settings').select('license_key').eq('id',1).single();
+ const r=await licVerify(data?.license_key);if(!r.ok){licScreen(data?.license_key?r.reason:null);return false}return true}
+
 async function notifStatus(){if(!('serviceWorker' in navigator)||!('PushManager' in window))return'unsupported';
  if(Notification.permission=='denied')return'denied';
  try{const reg=await navigator.serviceWorker.ready;return(await reg.pushManager.getSubscription())?'on':'off'}catch(e){return'off'}}
@@ -101,6 +123,7 @@ async function boot(){
  const{data:{session}}=await S.auth.getSession();if(!session)return login();
  let{data:o}=await S.rpc('is_owner');if(!o){o=(await S.rpc('claim_owner')).data}
  if(!o){A.innerHTML='<h1>Sem acesso</h1><p>Esta conta não é a do dono da loja.</p><button class="btn" onclick="out()">Sair</button>';return}
+ if(!(await licCheck()))return;
  st.nm=(await S.from('store_settings').select('name,logo_url').eq('id',1).single()).data;
  S.channel('o').on('postgres_changes',{event:'*',schema:'public',table:'orders'},()=>{toast('Encomendas atualizadas');if(tab=='hoje'||tab=='pedidos')go(tab)}).subscribe();
  go('hoje')}
